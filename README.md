@@ -130,8 +130,9 @@ Create a \`.env\` file in the project root:
 VITE_SUPABASE_URL=your_supabase_url
 VITE_SUPABASE_ANON_KEY=your_supabase_anon_key
 
-# TMDB API (Movie Data)
-VITE_TMDB_API_KEY=your_tmdb_api_key
+# TMDB (server-side only: Vercel Edge Function / local Vite proxy)
+TMDB_API_KEY=your_tmdb_api_key
+VITE_TMDB_IMAGE_BASE_URL=https://image.tmdb.org/t/p
 ```
 
 ### Getting Credentials
@@ -301,7 +302,7 @@ src/
 `vercel.json` applies a strict Content-Security-Policy plus `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` and HSTS to every route. The SPA rewrite is kept intact. The policy only allows the origins the app actually uses:
 
 - `script-src 'self'` — no `unsafe-inline` and no `unsafe-eval`
-- `connect-src` — `api.themoviedb.org` and Supabase REST/Auth/Realtime
+- `connect-src` — Supabase REST/Auth/Realtime; TMDB goes through the same-origin `/api/tmdb` proxy
 - `img-src` — `image.tmdb.org`, local assets and `data:`
 - `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `frame-src 'none'`
 
@@ -313,6 +314,7 @@ If Vercel Analytics, Speed Insights or the preview toolbar are enabled, extend `
 
 - TMDB image paths are validated in `src/utils/security.ts`. Relative paths, protocol-relative URLs, traversal and unsafe characters are rejected and fall back to `/placeholder.svg`; images are rendered with `<img>` instead of CSS `url()`.
 - YouTube trailer IDs are validated against the expected 11-character format before building the link. Invalid or non-HTTP(S) values are not rendered.
+- TMDB requests go through `api/tmdb.ts` (Vercel Edge Function) or the equivalent Vite dev proxy. The proxy only accepts an allowlist of TMDB paths and query parameters; arbitrary URLs, redirects and unknown parameters are rejected. The TMDB key stays server-side.
 - There is no `dangerouslySetInnerHTML`, `innerHTML`, `react-markdown` or LLM-rendered HTML in this app; React escapes all text by default.
 
 ### Secrets
@@ -320,7 +322,7 @@ If Vercel Analytics, Speed Insights or the preview toolbar are enabled, extend `
 - Only values that are safe to expose may use the `VITE_` prefix. Anything prefixed with `VITE_` is embedded in the client bundle.
 - `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are public by design. Access control must be enforced with Row Level Security (RLS) on every exposed Supabase table; the guest session stored in `localStorage` is a UX gate only and must never be the sole protection for data.
 - `.env.local` is gitignored and must stay untracked. Private keys (`service_role`, server tokens, provider API secrets) must never appear in the frontend or in `dist/`.
-- **Known risk:** `VITE_TMDB_API_KEY` ships in the client bundle and can be extracted by anyone. It cannot be hidden without moving TMDB calls behind a server-side proxy (Vercel Function/Edge). Until that proxy exists, treat this key as public: monitor its usage and rotate it if abused.
+- `TMDB_API_KEY` must be stored **without** the `VITE_` prefix and marked as a Secret in Vercel. It is read only by the Edge Function and the local Vite dev proxy, never by the browser. Do not add `VITE_TMDB_API_KEY` to Vercel; if it already exists, remove it after deploying the proxy.
 
 ---
 
