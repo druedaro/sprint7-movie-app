@@ -294,6 +294,36 @@ src/
 
 ---
 
+## Security
+
+### Security headers (Vercel)
+
+`vercel.json` applies a strict Content-Security-Policy plus `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options` and HSTS to every route. The SPA rewrite is kept intact. The policy only allows the origins the app actually uses:
+
+- `script-src 'self'` — no `unsafe-inline` and no `unsafe-eval`
+- `connect-src` — `api.themoviedb.org` and Supabase REST/Auth/Realtime
+- `img-src` — `image.tmdb.org`, local assets and `data:`
+- `object-src 'none'`, `base-uri 'self'`, `frame-ancestors 'none'`, `frame-src 'none'`
+
+These headers are applied by Vercel. `npm run dev` uses the Vite dev server, which does **not** read `vercel.json`, so a strict CSP is intentionally not enforced in development (Vite needs inline/eval for HMR). To test the production headers locally, use `npx vercel dev` and inspect the response headers.
+
+If Vercel Analytics, Speed Insights or the preview toolbar are enabled, extend `script-src`/`connect-src` with their origins. Never add `'unsafe-inline'` or `'unsafe-eval'` to `script-src` as a shortcut.
+
+### URL and content sanitization
+
+- TMDB image paths are validated in `src/utils/security.ts`. Relative paths, protocol-relative URLs, traversal and unsafe characters are rejected and fall back to `/placeholder.svg`; images are rendered with `<img>` instead of CSS `url()`.
+- YouTube trailer IDs are validated against the expected 11-character format before building the link. Invalid or non-HTTP(S) values are not rendered.
+- There is no `dangerouslySetInnerHTML`, `innerHTML`, `react-markdown` or LLM-rendered HTML in this app; React escapes all text by default.
+
+### Secrets
+
+- Only values that are safe to expose may use the `VITE_` prefix. Anything prefixed with `VITE_` is embedded in the client bundle.
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are public by design. Access control must be enforced with Row Level Security (RLS) on every exposed Supabase table; the guest session stored in `localStorage` is a UX gate only and must never be the sole protection for data.
+- `.env.local` is gitignored and must stay untracked. Private keys (`service_role`, server tokens, provider API secrets) must never appear in the frontend or in `dist/`.
+- **Known risk:** `VITE_TMDB_API_KEY` ships in the client bundle and can be extracted by anyone. It cannot be hidden without moving TMDB calls behind a server-side proxy (Vercel Function/Edge). Until that proxy exists, treat this key as public: monitor its usage and rotate it if abused.
+
+---
+
 ## Deployment
 
 ### Production Build

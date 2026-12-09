@@ -1,6 +1,7 @@
 import { useParams, useNavigate } from 'react-router-dom';
 import { useMediaDetails } from '../../hooks/useMediaDetails';
 import { getImageUrl, IMAGE_SIZES } from '../../config/tmdb';
+import { getYouTubeWatchUrl } from '../../utils/security';
 import Navbar from '../organisms/Navbar';
 import Footer from '../organisms/Footer';
 import CastCard from '../molecules/CastCard';
@@ -64,15 +65,19 @@ export default function MediaDetailsPage<T extends MediaDetailsItem>({
   const backdropUrl = getImageUrl(item.backdrop_path, IMAGE_SIZES.backdrop.large);
   const posterUrl = getImageUrl(item.poster_path, IMAGE_SIZES.poster.large);
   const trailer = videos.find((v) => v.type === 'Trailer' && v.site === 'YouTube');
+  const trailerUrl = getYouTubeWatchUrl(trailer?.key);
 
   return (
     <div className="min-h-screen flex flex-col bg-gradient-app">
       <Navbar />
 
-      <div 
-        className="relative h-96 bg-cover bg-center"
-        style={{ backgroundImage: `url(${backdropUrl})` }}
-      >
+      <div className="relative h-96 overflow-hidden">
+        <img
+          src={backdropUrl}
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
         <div className="absolute inset-0 bg-gradient-to-t from-gray-900 via-gray-900/70 to-transparent"></div>
       </div>
 
@@ -115,9 +120,9 @@ export default function MediaDetailsPage<T extends MediaDetailsItem>({
               ))}
             </div>
 
-            {trailer && (
+            {trailerUrl && (
               <a 
-                href={`https://www.youtube.com/watch?v=${trailer.key}`}
+                href={trailerUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
