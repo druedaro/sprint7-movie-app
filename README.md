@@ -349,6 +349,7 @@ vercel --prod
 ### Environment Variables in Vercel
 
 Configure in Vercel Dashboard → Settings → Environment Variables:
-- \`VITE_SUPABASE_URL\`
-- \`VITE_SUPABASE_ANON_KEY\`
-- \`VITE_TMDB_API_KEY\`
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY`
+- `TMDB_API_KEY` — mark it as **Secret/Sensitive**, not Config
+- `VITE_TMDB_IMAGE_BASE_URL` — `https://image.tmdb.org/t/p`
