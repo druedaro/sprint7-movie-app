@@ -1,21 +1,13 @@
 import { sanitizeTmdbImagePath } from '../utils/security';
 
-const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY;
-const TMDB_BASE_URL = import.meta.env.VITE_TMDB_BASE_URL;
 const TMDB_IMAGE_BASE_URL = import.meta.env.VITE_TMDB_IMAGE_BASE_URL;
 
-if (!TMDB_API_KEY || !TMDB_BASE_URL || !TMDB_IMAGE_BASE_URL) {
+if (!TMDB_IMAGE_BASE_URL) {
   throw new Error(
-    'Missing TMDB environment variables. ' +
+    'Missing TMDB image environment variable. ' +
     'Please check your .env.local file.'
   );
 }
-
-export const tmdbConfig = {
-  apiKey: TMDB_API_KEY,
-  baseUrl: TMDB_BASE_URL,
-  imageBaseUrl: TMDB_IMAGE_BASE_URL,
-};
 
 export const IMAGE_SIZES = {
   poster: {
