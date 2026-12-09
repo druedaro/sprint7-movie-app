@@ -1,3 +1,5 @@
+import { sanitizeTmdbImagePath } from '../utils/security';
+
 const TMDB_API_KEY = import.meta.env.VITE_TMDB_API_KEY;
 const TMDB_BASE_URL = import.meta.env.VITE_TMDB_BASE_URL;
 const TMDB_IMAGE_BASE_URL = import.meta.env.VITE_TMDB_IMAGE_BASE_URL;
@@ -38,10 +40,11 @@ export const IMAGE_SIZES = {
 
 
 export function getImageUrl(path: string | null, size: string = 'original'): string {
-  if (!path) {
-  return 'https://via.placeholder.com/500x750?text=No+Image';
+  const safePath = sanitizeTmdbImagePath(path);
+  if (!safePath) {
+    return '/placeholder.svg';
   }
-  return `${TMDB_IMAGE_BASE_URL}/${size}${path}`;
+  return `${TMDB_IMAGE_BASE_URL}/${size}${safePath}`;
 }
 
 
