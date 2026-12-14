@@ -1,17 +1,68 @@
 name: Keep Supabase Alive
+
 on:
   schedule:
     # Se ejecuta a las 00:00 cada 2 días
     - cron: '0 0 */2 * *'
   workflow_dispatch: # Permite ejecutarlo manualmente si quieres
 
+permissions:
+  contents: read
+
 jobs:
   ping-supabase:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SUPABASE_URL: https://jvxqrswxrlnavtgrlgzs.supabase.co
+      # Acepta el secret con cualquiera de los dos nombres habituales
+      SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY || secrets.VITE_SUPABASE_ANON_KEY }}
     steps:
+      - name: Comprobar que el secret existe
+        run: |
+          if [ -z "$SUPABASE_KEY" ]; then
+            echo "::error::No hay clave de Supabase. Crea el secret SUPABASE_ANON_KEY en Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
       - name: Hacer petición a Supabase
         run: |
-          curl -f -X GET "https://jvxqrswxrlnavtgrlgzs.supabase.co/auth/v1/health?bust=${{ github.run_id }}" \
-          -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}" \
-          -H "Cache-Control: no-cache"
+          # Sin -f: queremos leer el código HTTP y el cuerpo para diagnosticar el error.
+          status=$(curl --silent --show-error --location \
+            --retry 3 --retry-all-errors --retry-delay 5 --max-time 30 \
+            --output body.txt --write-out '%{http_code}' \
+            "$SUPABASE_URL/auth/v1/health?bust=${{ github.run_id }}" \
+            -H "apikey: $SUPABASE_KEY" \
+            -H "Authorization: Bearer $SUPABASE_KEY" \
+            -H "Cache-Control: no-cache") || status=$?
+
+          echo "Código HTTP: $status"
+          echo "Respuesta:"
+          cat body.txt 2>/dev/null || true
+          echo
+
+          case "$status" in
+            2??)
+              echo "✅ Supabase respondió correctamente."
+              ;;
+            401|403)
+              echo "::error::Supabase rechazó la petición (HTTP $status). El secret SUPABASE_ANON_KEY no es válido para este proyecto o la petición está bloqueada (restricciones de red/API)."
+              exit 1
+              ;;
+            404)
+              echo "::error::Endpoint no encontrado (404). Revisa que la URL del proyecto sea correcta."
+              exit 1
+              ;;
+            429)
+              echo "::error::Demasiadas peticiones (429). Vuelve a intentarlo más tarde."
+              exit 1
+              ;;
+            000)
+              echo "::error::No se pudo conectar con Supabase (error de red o DNS)."
+              exit 1
+              ;;
+            *)
+              echo "::error::Fallo al contactar con Supabase (HTTP $status)."
+              exit 1
+              ;;
+          esac
