@@ -353,3 +353,13 @@ Configure in Vercel Dashboard → Settings → Environment Variables:
 - `VITE_SUPABASE_ANON_KEY`
 - `TMDB_API_KEY` — mark it as **Secret/Sensitive**, not Config
 - `VITE_TMDB_IMAGE_BASE_URL` — `https://image.tmdb.org/t/p`
+
+### GitHub Actions secrets
+
+The `Keep Supabase Alive` workflow (`.github/workflows/keep-supabase-alive.yml`) pings the Supabase Auth health endpoint every two days so the free-tier project is not paused. It needs the same public anon key as the frontend:
+
+- Repository → Settings → Secrets and variables → Actions → **New repository secret**
+- Name: `SUPABASE_ANON_KEY` (the workflow also accepts `VITE_SUPABASE_ANON_KEY`)
+- Value: the project anon key (`VITE_SUPABASE_ANON_KEY` in `.env.local`)
+
+If the job fails with HTTP 401/403, the secret is missing, empty or no longer valid for the project. The workflow logs the HTTP status and Supabase response body to make this easy to spot.
